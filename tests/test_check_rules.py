@@ -21,7 +21,7 @@ class RulesTest(unittest.TestCase):
         self.assertTrue(check_diff(diff("a.md", "+MCP_" + "TOKEN=" + fake)))
         self.assertFalse(check_diff(diff("a.md", "+MCP_TOKEN=<seu-token>")))
         self.assertFalse(check_diff(diff("a.sh", '+curl -H "Authorization: Bearer $MCP_TOKEN"')))
-        self.assertFalse(check_diff(diff("a.py", '+API_KEY = os.environ["DEEPSEEK_API_KEY"]')))
+        self.assertFalse(check_diff(diff("a.py", '+API_KEY = os.environ["JEV_API_KEY"]')))
 
     def test_r2_frontmatter(self):
         base = "---\nname: x\ndescription: y\n{}tools: Read\n---\ncorpo\n"
