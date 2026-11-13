@@ -6,7 +6,7 @@ Orquestrar sub-agents com custo controlado: planejar com modelo forte, revisar c
 ## Fases e critérios de pronto
 | Fase | Escopo | Pronto quando |
 |---|---|---|
-| 0 Base | `CLAUDE.md`, `SPEC.md`, `TASKS.md`; Worker `kuru-subagents` como MCP exigindo token (depois substituído por chamada direta de API com chave de ambiente, ver R.15 em `TASKS.md`) | Claude Code lista as ferramentas do MCP e responde a um "ping" |
+| 0 Base | `CLAUDE.md`, `SPEC.md`, `TASKS.md`; chamada direta de API com chave de ambiente (ver R.15 em `TASKS.md`) | `bash bin/kuru ask-jev --dry-run` confere a configuração sem gastar |
 | 1 Núcleo | Subagents `planner` (Opus), `reviewer` (Haiku), `quick-decider` (Haiku, esforço baixo) em `.claude/agents/`; hook de fim de tarefa (testes, linter, typecheck); limites | Uma tarefa real vai de plano a teste verde |
 | 2 Conformidade | Checagens determinísticas → `reviewer` → escalada ao Opus só após 2 reprovações; revisor vê só diff + regras relevantes | Reprova de propósito um diff que viola este `SPEC.md` |
 | 3 Codificação em paralelo | `planner` divide a tarefa longa em grupos independentes de arquivos; de 3 a 5 `implementer-sonnet` em paralelo; diff revisado; roda em worktree isolado (`kuru worktree`) para não colidir com a edição do usuário na IDE (Cursor). O Cursor CLI chamado pelo Bash foi removido: Cursor e Claude só compartilham o repositório | Tarefa longa volta como branch `kuru/<id>` com diff revisado, sem tocar na árvore principal |

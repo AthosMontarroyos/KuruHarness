@@ -1,4 +1,4 @@
-"""Chamada direta por API, sem MCP, sem plugin e sem comandos: o Jev.
+"""Chamada direta por API com chave de ambiente: o Jev.
 
 A chave vem de variável de ambiente:
   JEV_API_KEY: chave do Workers AI (o Jev estruturado, `typesafe/jev`, só existe lá).
