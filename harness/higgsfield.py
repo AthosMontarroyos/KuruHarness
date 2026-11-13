@@ -1,4 +1,4 @@
-"""Higgsfield (imagem e vídeo) por API, sem MCP: `kuru higgsfield run|status|cancel`.
+"""Higgsfield (imagem e vídeo) por API: `kuru higgsfield run|status|cancel`.
 
 Chave em HIGGSFIELD_API_KEY (vai como `Authorization: Key <chave>`; se a sua for `id:segredo`, use o valor inteiro).
 `run` GASTA crédito: sem `--yes` ele só mostra o que faria e sai com 2. Confirme com o usuário antes de usar `--yes`.

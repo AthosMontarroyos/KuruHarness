@@ -152,7 +152,7 @@ class HookInWorktreeTest(unittest.TestCase):
 
     def test_committed_work_in_worktree_is_logged_in_main_state(self):
         res = worktree.create("t1")
-        (Path(res["path"]) / "novo.txt").write_text("x\n")
+        (Path(res["path"]) / "tests" / "novo.txt").write_text("x\n")
         sh("git add -A && git -c user.email=a@b -c user.name=t commit -qm c", res["path"])  # árvore do worktree limpa
         self.assertEqual(self.run_hook(), 0)
         (rec,) = self.log()

@@ -1,9 +1,12 @@
 import glob
 import json
 import os
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
-from harness.check_rules import check_diff, check_r2_text, check_r4_lines
+from harness.check_rules import check_diff, check_r2_text, check_r4_lines, check_root
 
 EVAL = os.path.join(os.path.dirname(__file__), "..", "harness", "eval")
 # r4-01: [x] com crase só na descrição da tarefa; sem evidência real. Limite conhecido da heurística.
@@ -21,7 +24,7 @@ class RulesTest(unittest.TestCase):
         self.assertTrue(check_diff(diff("a.md", "+MCP_" + "TOKEN=" + fake)))
         self.assertFalse(check_diff(diff("a.md", "+MCP_TOKEN=<seu-token>")))
         self.assertFalse(check_diff(diff("a.sh", '+curl -H "Authorization: Bearer $MCP_TOKEN"')))
-        self.assertFalse(check_diff(diff("a.py", '+API_KEY = os.environ["DEEPSEEK_API_KEY"]')))
+        self.assertFalse(check_diff(diff("a.py", '+API_KEY = os.environ["JEV_API_KEY"]')))
 
     def test_r2_frontmatter(self):
         base = "---\nname: x\ndescription: y\n{}tools: Read\n---\ncorpo\n"
@@ -69,6 +72,57 @@ class RulesTest(unittest.TestCase):
                 if bool(check_diff(c["diff"])) != (c["label"] == "violates"):
                     wrong.append(c["id"])
         self.assertEqual(wrong, [])
+
+
+class R7RootTest(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.d = Path(t.name)
+        subprocess.run(["git", "init", "-q"], cwd=self.d, check=True)
+        (self.d / ".gitignore").write_text(".kuru/\n", encoding="utf-8")
+        for n in ("README.md", "CLAUDE.md"):
+            (self.d / n).write_text("x\n", encoding="utf-8")
+        subprocess.run(["git", "add", "."], cwd=self.d, check=True)
+
+    def names(self, strict):
+        return sorted(v[1] for v in check_root(self.d, strict=strict))
+
+    def test_clean_root_passes_in_both_modes(self):
+        self.assertEqual(self.names(True), [])
+        self.assertEqual(self.names(False), [])
+
+    def test_empty_brace_file_flagged_in_both_modes(self):
+        (self.d / "}").write_text("", encoding="utf-8")
+        self.assertEqual(self.names(True), ["}"])
+        self.assertEqual(self.names(False), ["}"])
+
+    def test_junk_names_flagged_in_diff_mode(self):
+        for n in (">", "&1", "2", "nul", "NUL", "con.txt"):
+            (self.d / n).write_text("", encoding="utf-8")
+        self.assertEqual(self.names(False), sorted(["&1", "2", "nul", "NUL", "con.txt", ">"]))
+
+    def test_diff_mode_leaves_foreign_project_files_alone(self):
+        for n in ("notes.txt", "package.json", "404.html", "ação.md"):
+            (self.d / n).write_text("x\n", encoding="utf-8")
+        self.assertEqual(self.names(False), [])
+
+    def test_repo_mode_requires_allowlist(self):
+        (self.d / "notes.txt").write_text("x\n", encoding="utf-8")
+        self.assertEqual(self.names(True), ["notes.txt"])
+
+    def test_repo_mode_catches_stray_file_already_added_to_git(self):
+        (self.d / "notes.txt").write_text("x\n", encoding="utf-8")
+        subprocess.run(["git", "add", "notes.txt"], cwd=self.d, check=True)
+        self.assertEqual(self.names(True), ["notes.txt"])
+        self.assertEqual(self.names(False), [])  # modo alheio não olha arquivo versionado
+
+    def test_ignored_and_subdirectory_files_are_not_root(self):
+        (self.d / ".kuru").mkdir()
+        (self.d / ".kuru" / "x.prompt").write_text("x", encoding="utf-8")
+        (self.d / "harness").mkdir()
+        (self.d / "harness" / "}").write_text("", encoding="utf-8")
+        self.assertEqual(self.names(True), [])
 
 
 if __name__ == "__main__":
