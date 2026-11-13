@@ -2,6 +2,7 @@
 
 Kit de subagents do Claude Code. Fases e critérios: `SPEC.md`. Estado: `TASKS.md`.
 **Você decide sozinho quando delegar; nenhum comando é necessário.** O procedimento detalhado está na skill `delegar` (só carrega quando você precisar).
+**Mapa visual do kit: artefato "Anatomia do KuruHarness"** https://claude.ai/artifact/VTo4HsiJ79nrqdJGR3oEnu (mantenha-o em dia se a política mudar).
 
 ## Escopo
 O kit mora em `.claude/` (agents e skills), `harness/`, `bin/kuru` (launcher que acha o Python, também no Windows) e `scripts/`. Não é plugin: plugin exige prefixo em tudo e não carrega este arquivo. Fora do escopo: o agente pessoal do usuário e a migração dele para a Cloudflare.
