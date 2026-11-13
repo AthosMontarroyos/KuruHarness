@@ -93,8 +93,20 @@ class HookScriptTest(unittest.TestCase):
         self.assertEqual(self.run_hook(), 0)
         self.assertEqual(self.records(), [])
 
+    def test_stray_brace_file_in_root_blocks_in_repo_mode(self):
+        self.set_test(True); (self.d / "}").write_text("")
+        self.assertEqual(self.run_hook(json.dumps({"session_id": "s1"})), 2)
+
+    def test_stray_brace_file_in_root_blocks_in_diff_mode(self):
+        self.set_test(True); (self.d / "}").write_text("")
+        self.assertEqual(self.run_hook(json.dumps({"session_id": "s1"}), "--diff"), 2)
+
+    def test_foreign_root_file_passes_in_diff_mode(self):
+        self.set_test(True); (self.d / "notes.txt").write_text("x")
+        self.assertEqual(self.run_hook(json.dumps({"session_id": "s1"}), "--diff"), 0)
+
     def test_success_with_changes_logs_ok_attempt_1(self):
-        self.set_test(True); (self.d / "novo.txt").write_text("x")
+        self.set_test(True); (self.d / "tests" / "novo.txt").write_text("x")
         self.assertEqual(self.run_hook(json.dumps({"session_id": "s1"})), 0)
         rec = self.records()
         self.assertEqual((len(rec), rec[0]["result"], rec[0]["attempts"]), (1, "ok", 1))

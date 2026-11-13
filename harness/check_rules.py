@@ -4,7 +4,7 @@ Uso:
     python3 -m harness.check_rules            # varre os arquivos versionados do repo
     git diff | python3 -m harness.check_rules --diff   # varre só um diff unificado
 Sai com 1 se achar violação. Regras: R1 segredos, R2 model no frontmatter,
-R4 [x] sem evidência, R5 limite de 3 tentativas.
+R4 [x] sem evidência, R5 limite de 3 tentativas, R7 arquivo solto na raiz.
 """
 import re
 import subprocess
@@ -30,6 +30,13 @@ R1_OK_VALUE = re.compile(r"(?i)^(?:os\.environ|process\.env|env\.|\$|<|\{)")
 
 R4_EVIDENCE = re.compile(r"`[^`]+`|\b[0-9a-f]{7,40}\b|(?<![\w.])\d+(?:[.,]\d+)?\s*(?:/\s*\d+|passed|tests?|ok|exit|casos|s\b)|exit\s*\d")
 R4_BLOCKED = re.compile(r"(?i)\b(bloquead[oa]|pendente|adiad[oa])\b")
+
+# R7: arquivos que podem existir na raiz do repo do kit (modo repo). Novo arquivo legítimo na raiz:
+# acrescente aqui; todo o resto vai em .kuru/ (temporários) ou numa pasta do projeto.
+R7_ROOT_ALLOW = {".gitattributes", ".gitignore", "CLAUDE.md", "README.md", "SPEC.md", "TASKS.md", "LICENSE"}
+# nomes lixo de redirecionamento mal formado (`> }`, `2>&1` virando arquivo) e nomes reservados do Windows (`nul`)
+R7_JUNK_NAME = re.compile(r"[\W\d_]+")  # sem nenhuma letra: "}", ">", "&1", "2"
+R7_WINDOWS_RESERVED = re.compile(r"(?i)(?:nul|con|aux|prn|com[1-9]|lpt[1-9])(?:\..*)?")
 
 
 def _frontmatter(text):
@@ -131,6 +138,31 @@ def check_tree(root="."):
     return out
 
 
+def _root_files(root, tracked=True):
+    """Arquivos soltos na raiz: não rastreados (e não ignorados) e, se `tracked`, também os versionados."""
+    cmds = [["git", "ls-files", "-z", "--others", "--exclude-standard"]]
+    if tracked:
+        cmds.append(["git", "ls-files", "-z"])
+    names = set()
+    for cmd in cmds:
+        out = subprocess.run(cmd, cwd=root, capture_output=True, text=True).stdout
+        names.update(n for n in out.split("\0") if n and "/" not in n)
+    return sorted(names)
+
+
+def check_root(root=".", strict=True):
+    """R7. strict (repo do kit): só vale a lista R7_ROOT_ALLOW. Não strict (projeto alheio, modo --diff):
+    só nomes que são claramente lixo, porque projetos de terceiros têm arquivos legítimos na raiz."""
+    out = []
+    for name in _root_files(root, tracked=strict):
+        junk = bool(R7_JUNK_NAME.fullmatch(name) or R7_WINDOWS_RESERVED.fullmatch(name))
+        if junk:
+            out.append(("R7", name, 0, "arquivo com nome de lixo na raiz (redirecionamento mal formado?): apague"))
+        elif strict and name not in R7_ROOT_ALLOW:
+            out.append(("R7", name, 0, "arquivo solto na raiz: mova para .kuru/ ou apague (se for legítimo, inclua em R7_ROOT_ALLOW)"))
+    return out
+
+
 def parse_diff(text):
     """{arquivo: {'added': [(n, linha)], 'removed': [linha], 'after': [linha]}}"""
     files, cur, n = {}, None, 0
@@ -182,7 +214,10 @@ def check_diff(text):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    found = check_diff(sys.stdin.read()) if "--diff" in argv else check_tree(".")
+    if "--diff" in argv:
+        found = check_diff(sys.stdin.read()) + check_root(".", strict=False)
+    else:
+        found = check_tree(".") + check_root(".", strict=True)
     for rule, path, n, msg in found:
         print(f"{rule} {path}:{n}: {msg}", file=sys.stderr)
     return 1 if found else 0

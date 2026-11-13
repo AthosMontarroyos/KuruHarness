@@ -26,3 +26,4 @@ Orquestrar sub-agents com custo controlado: planejar com modelo forte, revisar c
 4. Nenhuma fase é marcada concluída em `TASKS.md` sem o critério de pronto registrado.
 5. Máximo de 3 tentativas por tarefa respeitado.
 6. Higgsfield: teto de US$ 5, garantido pelo saldo pré-pago e pela aprovação do usuário (o kit não soma gasto).
+7. Nenhum arquivo solto na raiz: no repo do kit só vale a lista de `R7_ROOT_ALLOW` em `harness/check_rules.py`; em projeto alheio (`--diff`) só nomes lixo (`}`, `>`, `&1`, `nul`). Checagem determinística, rodada pelo hook de fim de tarefa.
