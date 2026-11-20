@@ -4,7 +4,7 @@ Kit de subagents para o **Claude Code**. O Claude decide **sozinho** quando dele
 
 ## Como funciona
 - **Trivial, o Claude faz direto.** Delegar custa tokens (prompt do agente, briefing e resposta); só compensa quando poupa o contexto principal ou melhora a qualidade.
-- **Delega quando vale:** explorar muito (`implementer-sonnet`), tarefa complexa (`planner` primeiro), tarefa longa (`planner` e depois de 3 a 5 `implementer-sonnet` em paralelo), mudança mecânica em lote (`implementer-haiku`), revisão independente de mudança não trivial (`reviewer`, depois `reviewer-senior` só após 2 reprovações).
+- **Delega quando vale:** explorar muito (`implementer-sonnet`), tarefa complexa (o próprio Claude com o advisor Opus; `planner` se não houver advisor), tarefa longa (`planner` e depois de 3 a 5 `implementer-sonnet` em paralelo), mudança mecânica em lote (`implementer-haiku`), revisão independente de mudança não trivial (`reviewer`, depois `reviewer-senior` só após 2 reprovações).
 - **Isolamento:** todo agente começa sem contexto e recebe só um briefing autocontido (`bash bin/kuru brief`), nunca a conversa. Cada um roda com `omitClaudeMd` e carrega o que precisa na própria definição.
 - **Revisão:** diff pequeno (1 arquivo, até 20 linhas alteradas, somando `+` e `-`) passa só pelas regras fixas, sem gastar modelo.
 
@@ -19,11 +19,15 @@ A divisão é por **quem mexe em quê**, não por quem chama quem: você program
 ## Agentes
 | Agente | Modelo | Quando |
 |---|---|---|
-| `planner` | Opus | tarefa complexa, antes de codar |
+| (advisor da sessão) | Opus 5.5 | sessão principal em Sonnet 5.5 consulta o advisor em tarefa complexa (`model` e `advisorModel` em `.claude/settings.json`) |
+| `planner` | Opus | tarefa longa, e complexa quando o advisor não está ativo |
 | `implementer-sonnet` | Sonnet | exploração grande que encheria o contexto |
 | `implementer-haiku` | Haiku | mesma mudança mecânica em muitos arquivos |
 | `reviewer` / `reviewer-senior` | Haiku / Opus | revisão de mudança não trivial (só diff + regras) |
 | `quick-decider` | Haiku | dúvida de uma frase |
+| `search` | Haiku 5.5 | mapeia o repo, devolve só caminhos (só leitura) |
+| `grep` | Haiku 5.5 | acha definição e chamadores, devolve `arquivo:linha` (só leitura) |
+| `audit` | Haiku 5.5, `isolation: worktree` | aplica o diff num worktree isolado e roda `check-rules` e os testes |
 | `auditor` | Haiku 5.5 (1M nativo) | confere instruções do projeto contra o código e propõe o que mudar (só leitura) |
 | `jev-judge` | Haiku | triagem de baixo risco por probabilidades (chave de ambiente) |
 | `creative` | Sonnet | imagem e vídeo pela Higgsfield (chave de ambiente, gasta crédito) |

@@ -1,9 +1,15 @@
 {
+  "model": "claude-sonnet-5-5",
+  "advisorModel": "claude-opus-5-5",
+  "worktree": {
+    "baseRef": "head"
+  },
   "permissions": {
     "allow": [
       "Bash(bash bin/kuru *)",
       "Bash(git diff*)",
       "Bash(git status*)",
+      "Bash(git rev-parse*)",
       "Bash(git apply*)",
       "Bash(git add -N*)"
     ]

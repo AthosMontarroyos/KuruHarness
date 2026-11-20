@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Planeja UMA tarefa complexa ou de arquitetura (multi-arquivo, decisão de design) antes de codar, e devolve um plano curto, não código. NÃO use para tarefa trivial ou média (o Claude planeja de cabeça, sem gastar um agente).
+description: Planeja UMA tarefa longa (8+ arquivos, reescrita) antes de codar, já separando os arquivos em grupos para implementers em paralelo, e devolve um plano curto, não código. Em tarefa complexa, só quando o advisor (Opus) não está ativo. NÃO use para tarefa trivial ou média, nem para complexa com advisor ativo (o Claude decide com ele, sem gastar um agente).
 model: opus
 omitClaudeMd: true
 tools: Read, Grep, Glob

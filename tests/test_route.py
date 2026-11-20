@@ -17,7 +17,19 @@ class RouteTest(unittest.TestCase):
 
     def test_many_files_or_architecture_is_complex(self):
         self.assertEqual(route.classify("ajustar", ["a", "b", "c", "d"])["tier"], "complexa")
-        self.assertEqual(route.classify("refatorar a arquitetura", ["a"])["agents"], ["planner", "implementer-sonnet"])
+        r = route.classify("refatorar a arquitetura", ["a"])
+        # complexa: o Claude decide com o advisor (sem agente); o planner fica de reserva sem advisor
+        self.assertEqual((r["acao"], r["agents"]), ("direto", []))
+        self.assertIn("advisor", r["advisor"])
+        self.assertEqual(r["sem_advisor"], ["planner", "implementer-sonnet"])
+        self.assertNotIn("advisor", route.classify("mexer", [f"f{i}" for i in range(9)]))
+
+    def test_jev_promotion_to_complex_carries_advisor_fields(self):
+        r = route.classify("adicionar função de resumo", ["a.py", "b.py"])
+        up = route.apply_jev(r, {"choice": "complexa", "probabilities": {"complexa": 0.95}})
+        self.assertEqual((up["tier"], up["acao"]), ("complexa", "direto"))
+        self.assertIn("sem_advisor", up)
+        self.assertNotIn("delegar_se", up)
 
     def test_complex_plus_risk_becomes_long(self):
         r = route.classify("refatorar o módulo de pagamentos para nova arquitetura", ["a"])

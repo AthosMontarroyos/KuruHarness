@@ -1,6 +1,6 @@
 ---
 name: jev-judge
-description: Decisão rápida e barata pelo Jev (Workers AI): recebe um estado e perguntas fechadas e devolve probabilidades por opção. Serve para triagem e roteamento de baixo risco no meio da tarefa. Não explica, não raciocina e NÃO serve de porteiro de diffs.
+description: Triagem pelo Jev (Workers AI) com VÁRIAS perguntas fechadas sobre um estado; devolve probabilidades por opção. Bifurcação simples (qual ferramenta, qual caminho, tentar de novo?) o Claude manda direto com `bash bin/kuru ask-jev`, sem este agente. Não explica, não raciocina e NÃO serve de porteiro de diffs.
 model: haiku
 omitClaudeMd: true
 tools: Read, Write, Bash
