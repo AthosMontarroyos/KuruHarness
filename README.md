@@ -4,7 +4,7 @@ Kit de subagents para o **Claude Code**. O Claude decide **sozinho** quando dele
 
 ## Como funciona
 - **Trivial, o Claude faz direto.** Delegar custa tokens (prompt do agente, briefing e resposta); só compensa quando poupa o contexto principal ou melhora a qualidade.
-- **Delega quando vale:** explorar muito (`implementer-sonnet`), tarefa complexa (`planner` primeiro), tarefa longa (`planner` e depois de 3 a 5 `implementer-sonnet` em paralelo), mudança mecânica em lote (`implementer-haiku`), revisão independente de mudança não trivial (`reviewer`, depois `reviewer-senior` só após 2 reprovações).
+- **Delega quando vale:** explorar muito (`implementer-sonnet`), tarefa complexa (o próprio Claude com o advisor Opus; `planner` se não houver advisor), tarefa longa (`planner` e depois de 3 a 5 `implementer-sonnet` em paralelo), mudança mecânica em lote (`implementer-haiku`), revisão independente de mudança não trivial (`reviewer`, depois `reviewer-senior` só após 2 reprovações).
 - **Isolamento:** todo agente começa sem contexto e recebe só um briefing autocontido (`bash bin/kuru brief`), nunca a conversa. Cada um roda com `omitClaudeMd` e carrega o que precisa na própria definição.
 - **Revisão:** diff pequeno (1 arquivo, até 20 linhas alteradas, somando `+` e `-`) passa só pelas regras fixas, sem gastar modelo.
 

@@ -12,7 +12,7 @@ Entrada (no briefing): o sha base (`git rev-parse HEAD` de quem chamou), o diff 
 
 0. Compare `git rev-parse HEAD` com o sha base. Se for diferente (o worktree nasceu do branch padrão), rode `git checkout --detach <sha base>` aqui no seu worktree. Se o sha não existir, PARE e diga isso.
 1. Se houver diff: `git apply --check` e depois `git apply`. Se não aplicar, PARE e diga qual arquivo ou hunk falhou.
-2. Rode `bash bin/kuru check-rules` e o comando de teste do briefing (sem ele: `bash bin/kuru unittest`).
+2. Rode `bash bin/kuru check-rules` e o comando de teste do briefing. Sem comando de teste, rode só o `check-rules` e diga "testes não rodados: briefing sem comando" (não adivinhe a suíte de outro projeto).
 3. Ao terminar, desfaça o patch com `git apply -R` para o worktree voltar limpo.
 
 Nunca edite arquivo à mão, nunca tente consertar o código, nunca commite nem faça push: você só reporta. Rode cada comando uma vez; repita só se a falha parecer do ambiente (no máximo 3 tentativas no total).
