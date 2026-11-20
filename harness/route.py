@@ -6,7 +6,7 @@ Delegar custa tokens (prompt do agente + briefing + resposta), então só vale q
 principal ou muda a qualidade. Por isso:
   trivial  -> o próprio Claude faz, SEM agente
   media    -> o próprio Claude faz, SEM agente (delegar só se for explorar muito: ver `delegar_se`)
-  complexa -> planner (Opus, contexto isolado) e depois a implementação
+  complexa -> o próprio Claude decide a abordagem com o advisor (Opus, vê a conversa); sem advisor, o planner
   longa    -> planner e depois vários implementer-sonnet em paralelo, cada um com um grupo independente de arquivos.
 Risco alto sobe um tier (nunca abaixo de `media`). Quando o sinal é fraco, devolve
 `incerta=True`: aí vale perguntar ao quick-decider (Haiku) ou ao Jev. O Jev só pode SUBIR o tier,
@@ -21,12 +21,14 @@ TIERS = ("trivial", "media", "complexa", "longa")
 AGENTS = {
     "trivial": [],
     "media": [],
-    "complexa": ["planner", "implementer-sonnet"],
+    "complexa": [],  # o advisor (Opus) já vê a conversa: um planner releria os mesmos arquivos
     "longa": ["planner", "implementer-sonnet"],  # o Sonnet em paralelo (3 a 5), um grupo de arquivos cada
 }
 DELEGATE_IF = "a tarefa exigir ler ou explorar mais de 6 arquivos, ou logs/diffs grandes que poluiriam o contexto: use implementer-sonnet com briefing"
 PARALELO_LONGA = "depois do plano, divida os arquivos em grupos independentes e rode de 3 a 5 implementer-sonnet em paralelo, cada um com o seu briefing"
 CHAIN_LONGA = ["planner", "implementer-sonnet"]
+ADVISOR = "decida a abordagem consultando o advisor (Opus 5.5) antes de codar; implemente você ou com implementer-sonnet"
+SEM_ADVISOR = ["planner", "implementer-sonnet"]
 
 TRIVIAL_KW = re.compile(r"(?i)\b(typo|erro de digita[cç][aã]o|renomear|comentario|coment[aá]rio|texto|readme|docstring|formata[cç][aã]o|lint)\b")
 COMPLEX_KW = re.compile(r"(?i)\b(arquitetura|projet(?:e|ar|ando)\b|design|decis[aã]o de design|refator\w*|migra\w*|redesenh\w*|multi-?arquivo|m[oó]dulo novo|api p[uú]blica|esquema|schema)\b")
@@ -34,6 +36,24 @@ LONG_KW = re.compile(r"(?i)\b(longa|demorada|reescrever|reimplementar|implementa
 # "9 módulos", "12 arquivos": quando o Claude não passa --files, a contagem escrita na descrição vale
 COUNT_RE = re.compile(r"(?i)\b(\d+)\s+(?:arquivos?|m[oó]dulos?|componentes?|servi[cç]os?|telas?|classes?|endpoints?|files?)\b")
 RISK_KW = re.compile(r"(?i)\b(seguran[cç]a|auth\w*|pagamento\w*|produ[cç][aã]o|deploy\w*|segredo\w*|token\w*|credencia\w+|migra[cç][aã]o de dados|apag\w+|delet\w+)")
+
+
+def _tier_fields(out):
+    """Campos que dependem do tier (recalculados quando o Jev sobe o tier)."""
+    for k in ("delegar_se", "advisor", "sem_advisor", "cadeia", "paralelo"):
+        out.pop(k, None)
+    tier = out["tier"]
+    out["acao"] = "agente" if AGENTS[tier] else "direto"
+    out["agents"] = AGENTS[tier]
+    if tier == "media":
+        out["delegar_se"] = DELEGATE_IF
+    if tier == "complexa":
+        out["advisor"] = ADVISOR
+        out["sem_advisor"] = list(SEM_ADVISOR)
+    if tier == "longa":
+        out["cadeia"] = list(CHAIN_LONGA)
+        out["paralelo"] = PARALELO_LONGA
+    return out
 
 
 def classify(description, files=None):
@@ -67,15 +87,8 @@ def classify(description, files=None):
         score = min(3, max(score + 1, 1))
         reasons.append("risco alto: sobe um tier")
 
-    tier = TIERS[score]
-    out = {"tier": tier, "acao": "agente" if AGENTS[tier] else "direto", "agents": AGENTS[tier],
-           "incerta": incerta, "risco": risk, "motivos": reasons}
-    if tier == "media":
-        out["delegar_se"] = DELEGATE_IF
-    if tier == "longa":
-        out["cadeia"] = list(CHAIN_LONGA)
-        out["paralelo"] = PARALELO_LONGA
-    return out
+    out = {"tier": TIERS[score], "incerta": incerta, "risco": risk, "motivos": reasons}
+    return _tier_fields(out)
 
 
 def jev_questions(description):
@@ -102,11 +115,7 @@ def apply_jev(result, jev_choice, min_prob=0.8):
         return result
     if TIERS.index(jev_choice["choice"]) > TIERS.index(result["tier"]):
         tier = jev_choice["choice"]
-        result = dict(result, tier=tier, acao="agente" if AGENTS[tier] else "direto", agents=AGENTS[tier],
-                      motivos=result["motivos"] + [f"Jev sugeriu {tier}"])
-        result.pop("delegar_se", None)
-        if tier == "media":
-            result["delegar_se"] = DELEGATE_IF
+        result = _tier_fields(dict(result, tier=tier, motivos=result["motivos"] + [f"Jev sugeriu {tier}"]))
     return result
 
 

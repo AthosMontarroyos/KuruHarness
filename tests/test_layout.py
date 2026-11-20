@@ -25,6 +25,22 @@ class LayoutTest(unittest.TestCase):
         for forbidden in ("Edit", "Write", "Bash", "NotebookEdit"):
             self.assertNotIn(forbidden, tools)
 
+    def test_haiku_search_agents_are_read_only_and_audit_is_isolated(self):
+        # search/grep só leem; audit tem Bash (aplica patch, roda testes), então roda em worktree isolado
+        for name in ("search", "grep", "audit"):
+            text = (ROOT / f".claude/agents/{name}.md").read_text(encoding="utf-8")
+            self.assertRegex(text, r"(?m)^model:\s*claude-haiku-5-5\s*$", name)
+            tools = re.search(r"(?m)^tools:\s*(.*)$", text).group(1)
+            for forbidden in ("Edit", "Write", "NotebookEdit") + (() if name == "audit" else ("Bash",)):
+                self.assertNotIn(forbidden, tools, name)
+        audit = (ROOT / ".claude/agents/audit.md").read_text(encoding="utf-8")
+        self.assertRegex(audit, r"(?m)^isolation:\s*worktree\s*$")
+
+    def test_main_session_model_and_advisor(self):
+        s = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+        self.assertEqual((s["model"], s["advisorModel"]), ("claude-sonnet-5-5", "claude-opus-5-5"))
+        self.assertEqual(s["worktree"]["baseRef"], "head")  # o worktree do audit nasce do HEAD
+
     def test_plugin_packaging_is_gone(self):
         # o plugin foi removido de propósito (prefixos obrigatórios e o CLAUDE.md não carrega); não pode voltar sem decisão
         for p in (".claude-plugin", "hooks", "agents", "commands", "install.sh"):

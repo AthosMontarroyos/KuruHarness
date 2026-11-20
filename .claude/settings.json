@@ -1,4 +1,9 @@
 {
+  "model": "claude-sonnet-5-5",
+  "advisorModel": "claude-opus-5-5",
+  "worktree": {
+    "baseRef": "head"
+  },
   "permissions": {
     "allow": [
       "Bash(bash bin/kuru *)",
